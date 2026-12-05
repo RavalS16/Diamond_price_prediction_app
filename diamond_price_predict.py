@@ -4,9 +4,19 @@ import pandas as pd
 
 st.title("Diamond Price Prediction")
 
-with open("models.pkl", "rb") as file:
-    models = pickle.load(file)
+import os
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+model_path = os.path.join(BASE_DIR, "models.pkl")
+
+if not os.path.exists(model_path):
+    st.error("models.pkl file not found!")
+    st.write("Expected file location:", model_path)
+    st.stop()
+
+with open(model_path, "rb") as file:
+    models = pickle.load(file)
 c1, c2, c3 = st.columns(3)
 
 carat1 = c1.number_input("Enter carat", 0.20, 5.00, 0.35, 0.01)
