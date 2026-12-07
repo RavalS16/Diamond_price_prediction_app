@@ -15,7 +15,8 @@ from sklearn.svm import SVR
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 from sklearn.metrics import mean_absolute_error,mean_squared_error,root_mean_squared_error,r2_score
-import pickle
+import joblib
+import os
 
 st.set_page_config( 
     page_title="My Wide App",
@@ -132,9 +133,22 @@ models = {
     "Linear Regression": LinearRegression(),
     "Ridge": Ridge(alpha=2.0),
     "Lasso": Lasso(alpha=0.5),
-    "Decision Tree": DecisionTreeRegressor(random_state=7),
-    "Random Forest": RandomForestRegressor(random_state=7),
-    "Gradient Boosting": GradientBoostingRegressor(random_state=7),
+    "Decision Tree": DecisionTreeRegressor(
+        max_depth=12,
+        random_state=7
+    ),
+    "Random Forest": RandomForestRegressor(
+        n_estimators=30,
+        max_depth=10,
+        min_samples_leaf=3,
+        random_state=7,
+        n_jobs=-1
+    ),
+    "Gradient Boosting": GradientBoostingRegressor(
+        n_estimators=50,
+        max_depth=3,
+        random_state=7
+    ),
     "AdaBoost": AdaBoostRegressor(random_state=7),
     "SVR": SVR(),
     "KNN": KNeighborsRegressor()
@@ -151,69 +165,28 @@ model = models[selected_model]
 
 b4 = st.sidebar.button("Train Model")
 
+
 if b4:
 
+    # Train Model
     model.fit(x_train_new, y_train)
 
     y_pred = model.predict(x_test_new)
 
+    # Evaluation
     mae = mean_absolute_error(y_test, y_pred)
     mse = mean_squared_error(y_test, y_pred)
     rmse = np.sqrt(mse)
     r2 = r2_score(y_test, y_pred)
 
+    # Store Model
     st.session_state['model'] = model
     st.session_state['y_pred'] = y_pred
     st.session_state['metrics'] = [mae, mse, rmse, r2]
 
-    st.success("Model Trained Successfully!")
-
-
-# Model Performance
-st.header("Model Performance")
-
-if 'metrics' in st.session_state:
-
-    mae, mse, rmse, r2 = st.session_state['metrics']
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric("MAE", f"{mae:.2f}")
-    col2.metric("MSE", f"{mse:.2f}")
-    col3.metric("RMSE", f"{rmse:.2f}")
-    col4.metric("R2 Score", f"{r2:.4f}")
-
-    result_df = pd.DataFrame({
-        'Actual Price': y_test.values,
-        'Predicted Price': st.session_state['y_pred']
-    })
-
-    st.dataframe(result_df.head(20), use_container_width=True)
-
-    chart = px.scatter(
-        result_df,
-        x='Actual Price',
-        y='Predicted Price',
-        title="Actual vs Predicted Price"
-    )
-
-    st.plotly_chart(chart, use_container_width=True)
-
-else:
-
-    st.info("Click Train Model to see performance.")
-
-
-
-
-import joblib
-
-# Save Model Only After Training
-
-if "model" in st.session_state:
-
+    # Save Model
     model_data = {
-        "model": st.session_state["model"],
+        "model": model,
         "scaler": scaler,
         "encoder": Encoder,
         "num_columns": list(num_train.columns),
@@ -221,17 +194,24 @@ if "model" in st.session_state:
         "feature_columns": list(x_train_new.columns)
     }
 
-    joblib.dump(model_data, "E:/ML/models.pkl")
+    joblib.dump(
+        model_data,
+        "models.pkl",
+        compress=3
+    )
 
-    st.success("Model saved successfully!")
+    st.success("Model Trained and Saved Successfully!")
+
+    # Model Size
+    size = os.path.getsize("models.pkl") / (1024 * 1024)
+
+    st.write(f"Model Size: {size:.2f} MB")
 
     # Download Model
-    with open("E:/ML/models.pkl", "rb") as file:
+    with open("models.pkl", "rb") as file:
+
         st.download_button(
             label="Download Models",
             data=file,
             file_name="models.pkl"
         )
-
-else:
-    st.warning("First click on Train Model to save the model.")
