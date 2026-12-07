@@ -1,71 +1,88 @@
+
 import streamlit as st
-import pickle
 import pandas as pd
+import joblib
 
-st.title("Diamond Price Prediction")
+# Load Dataset
+df = pd.read_csv("diamonds.csv")
+df = df.drop(columns=["Unnamed: 0"], errors="ignore")
 
-import os
+# Load Saved Model
+model_data = joblib.load("E:/ML/models.pkl")
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+model = model_data["model"]
+scaler = model_data["scaler"]
+encoder = model_data["encoder"]
 
-model_path = os.path.join(BASE_DIR, "models.pkl")
+num_columns = model_data["num_columns"]
+cat_columns = model_data["cat_columns"]
+feature_columns = model_data["feature_columns"]
 
-if not os.path.exists(model_path):
-    st.error("models.pkl file not found!")
-    st.write("Expected file location:", model_path)
-    st.stop()
+# App Title
+st.title("Diamond Price Prediction 💎")
+st.write("Select Diamond Details to Predict Its Price")
 
-with open(model_path, "rb") as file:
-    models = pickle.load(file)
-c1, c2, c3 = st.columns(3)
+st.header("Diamond Specifications")
 
-carat1 = c1.number_input("Enter carat", 0.20, 5.00, 0.35, 0.01)
-depth1 = c2.number_input("Enter depth", 40.0, 80.0, 61.0)
-table1 = c3.number_input("Enter table", 40.0, 80.0, 57.0)
+# User Inputs
+carat = st.number_input("Carat", min_value=0.1, value=0.5)
+cut = st.selectbox("Cut", sorted(df["cut"].unique()))
+color = st.selectbox("Color", sorted(df["color"].unique()))
+clarity = st.selectbox("Clarity", sorted(df["clarity"].unique()))
+depth = st.number_input("Depth", min_value=0.0, value=61.5)
+table = st.number_input("Table", min_value=0.0, value=57.0)
+x = st.number_input("Length (mm)", min_value=0.0, value=5.0)
+y = st.number_input("Width (mm)", min_value=0.0, value=5.0)
+z = st.number_input("Depth (mm)", min_value=0.0, value=3.0)
 
-c4, c5, c6 = st.columns(3)
+# Prediction Button
+if st.button("Predict Diamond Price"):
 
-x1 = c4.number_input("Enter x", 0.0, 10.0, 4.0)
-y1 = c5.number_input("Enter y", 0.0, 10.0, 4.0)
-z1 = c6.number_input("Enter z", 0.0, 10.0, 2.5)
+    # Create Input Data
+    input_data = pd.DataFrame([{
+        "carat": carat,
+        "depth": depth,
+        "table": table,
+        "x": x,
+        "y": y,
+        "z": z,
+        "cut": cut,
+        "color": color,
+        "clarity": clarity
+    }])
 
-c7, c8, c9 = st.columns(3)
+    # Numerical Scaling
+    num_data = input_data[num_columns]
 
-cut1 = c7.selectbox("Enter cut", ['Fair','Good','Very Good','Premium','Ideal'])
+    num_scaled = scaler.transform(num_data)
 
-color1 = c8.selectbox("Enter color", ['D','E','F','G','H','I','J'])
+    num_scaled = pd.DataFrame(
+        num_scaled,
+        columns=num_columns
+    )
 
-clarity1 = c9.selectbox("Enter clarity", ['I1','SI1','SI2','VS1','VS2','VVS1','VVS2','IF'])
+    # Categorical Encoding
+    cat_data = input_data[cat_columns]
 
-b1 = st.button("Predict Price")
+    cat_encoded = encoder.transform(cat_data)
 
-if b1:
+    cat_encoded = pd.DataFrame(
+        cat_encoded,
+        columns=cat_columns
+    )
 
-    data = pd.DataFrame({
-        'carat': [carat1],
-        'depth': [depth1],
-        'table': [table1],
-        'x': [x1],
-        'y': [y1],
-        'z': [z1]
-    })
+    # Combine Data
+    final_data = num_scaled.join(cat_encoded)
 
-    cat_data = pd.DataFrame({
-        'cut': [cut1],
-        'color': [color1],
-        'clarity': [clarity1]
-    })
+    # Match Training Columns
+    final_data = final_data.reindex(
+        columns=feature_columns
+    )
 
-    data_s = models['Scaler'].transform(data)
+    # Prediction
+    prediction = model.predict(final_data)[0]
 
-    data_s = pd.DataFrame(data_s, columns=data.columns)
-
-    cat_data_e = models['Encoder'].transform(cat_data)
-
-    cat_data_e = pd.DataFrame(cat_data_e, columns=cat_data.columns)
-
-    final_data = data_s.join(cat_data_e)
-
-    prediction = models['Pred_model'].predict(final_data)
-
-    st.success(f"Predicted Diamond Price: {prediction[0]:,.2f}")
+    # Display Result
+    st.success(
+        f"Predicted Diamond Price: ${prediction:,.2f}"
+    )
