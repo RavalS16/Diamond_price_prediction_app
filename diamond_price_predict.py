@@ -20,9 +20,6 @@ model_path = os.path.join(
 
 model_data = joblib.load(model_path)
 
-st.write("Model loaded successfully")
-st.write("Available keys:", list(model_data.keys()))
-
 # Extract Model Objects
 model = model_data["model"]
 scaler = model_data["scaler"]
