@@ -8,7 +8,7 @@ df = pd.read_csv("diamonds.csv")
 df = df.drop(columns=["Unnamed: 0"], errors="ignore")
 
 # Load Saved Model
-model_data = joblib.load("E:/ML/models.pkl")
+import os
 
 model = model_data["model"]
 scaler = model_data["scaler"]
