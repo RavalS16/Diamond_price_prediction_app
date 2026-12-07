@@ -2,14 +2,28 @@
 import streamlit as st
 import pandas as pd
 import joblib
+import os
 
 # Load Dataset
 df = pd.read_csv("diamonds.csv")
-df = df.drop(columns=["Unnamed: 0"], errors="ignore")
+
+df = df.drop(
+    columns=["Unnamed: 0"],
+    errors="ignore"
+)
 
 # Load Saved Model
-import os
+model_path = os.path.join(
+    os.path.dirname(__file__),
+    "models.pkl"
+)
 
+model_data = joblib.load(model_path)
+
+st.write("Model loaded successfully")
+st.write("Available keys:", list(model_data.keys()))
+
+# Extract Model Objects
 model = model_data["model"]
 scaler = model_data["scaler"]
 encoder = model_data["encoder"]
@@ -17,6 +31,7 @@ encoder = model_data["encoder"]
 num_columns = model_data["num_columns"]
 cat_columns = model_data["cat_columns"]
 feature_columns = model_data["feature_columns"]
+
 
 # App Title
 st.title("Diamond Price Prediction 💎")
