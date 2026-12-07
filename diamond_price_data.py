@@ -23,6 +23,7 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+
 st.title("Diamond price prediction")
 
 # data load
@@ -203,12 +204,34 @@ else:
     st.info("Click Train Model to see performance.")
 
 
-models = {'Pred_model':model,"Scaler":scaler,"Encoder":Encoder}
-# Convert dictionary into pickle bytes
-model_bytes = pickle.dumps(models)
 
-# Download button
-st.download_button(
-        label="Download Models",
-        data=model_bytes,
-        file_name="models.pkl")
+
+import joblib
+
+# Save Model Only After Training
+
+if "model" in st.session_state:
+
+    model_data = {
+        "model": st.session_state["model"],
+        "scaler": scaler,
+        "encoder": Encoder,
+        "num_columns": list(num_train.columns),
+        "cat_columns": list(cat_train.columns),
+        "feature_columns": list(x_train_new.columns)
+    }
+
+    joblib.dump(model_data, "E:/ML/models.pkl")
+
+    st.success("Model saved successfully!")
+
+    # Download Model
+    with open("E:/ML/models.pkl", "rb") as file:
+        st.download_button(
+            label="Download Models",
+            data=file,
+            file_name="models.pkl"
+        )
+
+else:
+    st.warning("First click on Train Model to save the model.")
